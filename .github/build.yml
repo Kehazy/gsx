@@ -7,7 +7,7 @@ on:
 
 jobs:
   build:
-    name: Compiler GESALT X (simulateur)
+    name: Compiler GESALT X (iPhone, .ipa)
     runs-on: macos-15
     timeout-minutes: 30
 
@@ -28,31 +28,33 @@ jobs:
       - name: Générer le projet Xcode
         run: xcodegen generate
 
-      - name: Compiler pour le simulateur iOS
+      - name: Compiler pour iPhone (non signé)
         run: |
           set -o pipefail
           xcodebuild \
             -project GesaltX.xcodeproj \
             -scheme GesaltX \
-            -configuration Debug \
-            -sdk iphonesimulator \
-            -destination 'generic/platform=iOS Simulator' \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
             build | tee build.log
 
-      - name: Archiver l'app simulateur
-        if: success()
+      - name: Créer le fichier .ipa
         run: |
-          cd build/Build/Products/Debug-iphonesimulator
-          zip -r -y "$GITHUB_WORKSPACE/GesaltX-simulator.zip" GesaltX.app
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/GesaltX.app Payload/
+          zip -qry GesaltX.ipa Payload
+          ls -lh GesaltX.ipa
 
-      - name: Publier l'app simulateur
-        if: success()
+      - name: Publier le .ipa
         uses: actions/upload-artifact@v4
         with:
-          name: GesaltX-simulator
-          path: GesaltX-simulator.zip
+          name: GesaltX-ipa
+          path: GesaltX.ipa
 
       - name: Publier le journal de compilation
         if: always()
