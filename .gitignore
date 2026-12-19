@@ -1,0 +1,14 @@
+# Projet généré par XcodeGen (on versionne project.yml, pas le .xcodeproj)
+*.xcodeproj
+App/Info.plist
+Widgets/Info.plist
+
+# Xcode
+build/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+
+# Divers
+.DS_Store
+build.log
