@@ -12,7 +12,7 @@ final class LiveActivityService {
 
     private init() {}
 
-    /// Les Live Activities sont-elles autorisées (Réglages > GESALT X) ?
+    /// Les Live Activities sont-elles autorisées (Réglages > GESALT S) ?
     var isAvailable: Bool {
         ActivityAuthorizationInfo().areActivitiesEnabled
     }
@@ -50,13 +50,13 @@ final class LiveActivityService {
         guard isAvailable else { return }
         do {
             current = try Activity.request(
-                attributes: GesaltActivityAttributes(activityName: "GESALT X"),
+                attributes: GesaltActivityAttributes(activityName: "GESALT S"),
                 content: content,
                 pushType: nil
             )
         } catch {
             #if DEBUG
-            print("[GESALT X] Live Activity refusée : \(error.localizedDescription)")
+            print("[GESALT S] Live Activity refusée : \(error.localizedDescription)")
             #endif
         }
     }

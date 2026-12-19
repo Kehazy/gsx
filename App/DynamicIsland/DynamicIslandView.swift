@@ -35,9 +35,20 @@ struct DynamicIslandView: View {
         .background(Color.black, in: shape)
         .clipShape(shape)
         .shadow(color: .black.opacity(presentation == .expanded ? 0.35 : 0), radius: 26, x: 0, y: 14)
+        .overlay {
+            // Halo GESALT S autour de l'île quand l'assistant est actif.
+            if content == .assistant {
+                IslandGlow(cornerRadius: radius)
+                    .transition(.opacity)
+            }
+        }
         .contentShape(shape)
         .scaleEffect(x: stretch.x, y: stretch.y, anchor: .top)
         .onTapGesture { island.tap() }
+        .onLongPressGesture(minimumDuration: 0.4) {
+            // Maintenir l'île appuyée : appeler GESALT S (même quand elle est vide).
+            island.startAssistant()
+        }
         .gesture(dragGesture)
         .overlay(alignment: .trailing) {
             if let secondary = island.secondary {
@@ -46,13 +57,16 @@ struct DynamicIslandView: View {
                     .transition(.scale(scale: 0.2, anchor: .leading).combined(with: .opacity))
             }
         }
-        .opacity(content == nil ? 0 : 1)
+        // Presque invisible mais touchable quand l'île est vide :
+        // un appui long à l'emplacement de l'île appelle GESALT S.
+        .opacity(content == nil ? 0.001 : 1)
         .animation(reduceMotion ? GX.Motion.reduced : GX.Motion.island, value: IslandLayout.key(content, presentation))
+        .animation(GX.Motion.island, value: size.height)
         .animation(GX.Motion.island, value: island.secondary)
         .animation(GX.Motion.rubber, value: dragOffset)
         .environment(\.colorScheme, .dark)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Dynamic Island de GESALT X")
+        .accessibilityLabel("Dynamic Island de GESALT S")
     }
 
     // MARK: Gestes
@@ -107,11 +121,44 @@ private struct MinimalBubble: View {
                     Image(systemName: "stopwatch.fill")
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(GXActivityKind.stopwatch.tint)
+                case .presence:
+                    GesaltOrb(size: 22)
                 }
             }
             .frame(width: IslandLayout.bubbleSize, height: IslandLayout.bubbleSize)
         }
         .buttonStyle(GXPressStyle(scale: 0.88))
-        .accessibilityLabel("Afficher \(kind == .music ? "la musique" : kind == .timer ? "le minuteur" : "le chronomètre")")
+        .accessibilityLabel("Afficher \(label)")
+    }
+
+    private var label: String {
+        switch kind {
+        case .music: return "la musique"
+        case .timer: return "le minuteur"
+        case .stopwatch: return "le chronomètre"
+        case .presence: return "GESALT S"
+        }
+    }
+}
+
+// MARK: - Halo de l'assistant
+
+private struct IslandGlow: View {
+    let cornerRadius: CGFloat
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { context in
+            let angle = Angle.degrees(context.date.timeIntervalSinceReferenceDate * 140)
+            let gradient = AngularGradient(gradient: Gradient(colors: GXBrand.orbColors), center: .center, angle: angle)
+            ZStack {
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .strokeBorder(gradient, lineWidth: 6)
+                    .blur(radius: 9)
+                    .opacity(0.8)
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .strokeBorder(gradient, lineWidth: 2)
+            }
+        }
+        .allowsHitTesting(false)
     }
 }

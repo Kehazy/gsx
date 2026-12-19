@@ -7,7 +7,7 @@ on:
 
 jobs:
   build:
-    name: Compiler GESALT X (iPhone, .ipa)
+    name: Compiler GESALT S (iPhone, .ipa)
     runs-on: macos-15
     timeout-minutes: 30
 

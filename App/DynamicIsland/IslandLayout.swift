@@ -15,6 +15,9 @@ enum IslandLayout {
         case .compact:
             return CGSize(width: compactWidth, height: 37)
         case .intermediate:
+            if case .assistant = content {
+                return CGSize(width: expandedWidth, height: 100)
+            }
             return CGSize(width: expandedWidth, height: 84)
         case .expanded:
             switch content {

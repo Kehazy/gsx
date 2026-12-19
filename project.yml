@@ -25,9 +25,15 @@ targets:
     info:
       path: App/Info.plist
       properties:
-        CFBundleDisplayName: GESALT X
+        CFBundleDisplayName: GESALT S
         UILaunchScreen: {}
         NSSupportsLiveActivities: true
+        NSMicrophoneUsageDescription: GESALT S utilise le micro pour écouter tes commandes vocales.
+        NSSpeechRecognitionUsageDescription: GESALT S transforme ta voix en texte pour comprendre tes commandes.
+        CFBundleURLTypes:
+          - CFBundleURLName: com.gesaltx.app
+            CFBundleURLSchemes:
+              - gesalts
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
         UIApplicationSceneManifest:
@@ -49,7 +55,7 @@ targets:
     info:
       path: Widgets/Info.plist
       properties:
-        CFBundleDisplayName: GESALT X
+        CFBundleDisplayName: GESALT S
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:

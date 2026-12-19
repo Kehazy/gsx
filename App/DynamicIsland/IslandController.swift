@@ -26,6 +26,7 @@ final class IslandController {
         case incomingCall(caller: String)
         case activeCall(caller: String, since: Date)
         case activity(GXActivityKind)
+        case assistant
 
         /// Identité stable : un changement de clé déclenche le morphing.
         var key: String {
@@ -34,6 +35,7 @@ final class IslandController {
             case .incomingCall: return "call-in"
             case .activeCall: return "call-active"
             case let .activity(kind): return kind.rawValue
+            case .assistant: return "assistant"
             }
         }
     }
@@ -44,6 +46,7 @@ final class IslandController {
     let stopwatch = StopwatchService()
     let music = DemoMusicService()
     let call = SimulatedCallService()
+    let assistant = GesaltAssistant()
 
     // MARK: État de l'île
 
@@ -51,6 +54,9 @@ final class IslandController {
     private(set) var isExpanded = false
     /// Activité que l'utilisateur a mise au premier plan (tap sur la bulle secondaire).
     private var preferredPrimary: GXActivityKind?
+    /// Île permanente GESALT S (préférence conservée entre les lancements).
+    private(set) var presenceEnabled = UserDefaults.standard.bool(forKey: SettingsKey.presence)
+    @ObservationIgnored private var presenceSince = Date()
 
     @ObservationIgnored private var bannerTask: Task<Void, Never>?
     @ObservationIgnored private var demoNotificationIndex = 0
@@ -61,6 +67,9 @@ final class IslandController {
         stopwatch.onChange = changed
         music.onChange = changed
         timer.onFinish = { [weak self] in self?.timerFinished() }
+        assistant.respond = { [weak self] text in
+            self?.handleAssistantCommand(text) ?? ""
+        }
     }
 
     // MARK: Contexte « intelligent »
@@ -72,6 +81,7 @@ final class IslandController {
         if timer.isActive { kinds.append(.timer) }
         if stopwatch.isActive { kinds.append(.stopwatch) }
         if music.isLoaded { kinds.append(.music) }
+        if presenceEnabled { kinds.append(.presence) }
         if let preferred = preferredPrimary, let i = kinds.firstIndex(of: preferred) {
             kinds.remove(at: i)
             kinds.insert(preferred, at: 0)
@@ -80,6 +90,7 @@ final class IslandController {
     }
 
     var content: Content? {
+        if assistant.phase != .idle { return .assistant }
         if let banner { return .banner(banner) }
         switch call.state {
         case let .incoming(caller): return .incomingCall(caller: caller)
@@ -93,7 +104,7 @@ final class IslandController {
     var presentation: Presentation? {
         guard let content else { return nil }
         switch content {
-        case .banner, .incomingCall:
+        case .banner, .incomingCall, .assistant:
             return .intermediate
         case .activeCall, .activity:
             return isExpanded ? .expanded : .compact
@@ -117,7 +128,11 @@ final class IslandController {
         case .expanded:
             collapse()
         case .intermediate:
-            if banner != nil { dismissBanner() }
+            if content == .assistant {
+                assistantTap()
+            } else if banner != nil {
+                dismissBanner()
+            }
         case .none:
             break
         }
@@ -141,10 +156,54 @@ final class IslandController {
     }
 
     func startTimer(minutes: Double) {
+        startTimer(seconds: minutes * 60)
+    }
+
+    func startTimer(seconds: TimeInterval) {
         Task { await NotificationService.shared.requestAuthorizationIfNeeded() }
         preferredPrimary = .timer
-        timer.start(duration: minutes * 60)
+        timer.start(duration: seconds)
         Haptics.tap(.medium)
+    }
+
+    // MARK: Assistant GESALT S
+
+    func startAssistant() {
+        guard assistant.phase == .idle else { return }
+        isExpanded = false
+        dismissBanner()
+        Haptics.tap(.medium)
+        Task { await assistant.start() }
+    }
+
+    func assistantTap() {
+        if assistant.phase == .listening {
+            assistant.finishListening()
+        } else {
+            assistant.close()
+        }
+    }
+
+    // MARK: Île permanente
+
+    func setPresence(_ enabled: Bool) {
+        guard enabled != presenceEnabled else { return }
+        presenceEnabled = enabled
+        UserDefaults.standard.set(enabled, forKey: SettingsKey.presence)
+        if enabled { presenceSince = Date() }
+        Haptics.tap(enabled ? .medium : .soft)
+        servicesChanged()
+    }
+
+    /// Accès pour un interrupteur SwiftUI.
+    var presenceToggle: Bool {
+        get { presenceEnabled }
+        set { setPresence(newValue) }
+    }
+
+    /// Relance la Live Activity (au démarrage de l'app, après nettoyage).
+    func resyncLiveActivity() {
+        syncLiveActivity()
     }
 
     func refresh() {
@@ -227,7 +286,7 @@ final class IslandController {
     /// Reflète l'activité prioritaire dans une vraie Live Activity.
     /// Les appels simulés ne sont jamais envoyés au système.
     private func syncLiveActivity() {
-        let order: [GXActivityKind] = [.timer, .stopwatch, .music]
+        let order: [GXActivityKind] = [.timer, .stopwatch, .music, .presence]
         let kind = order.first { activeKinds.contains($0) }
         LiveActivityService.shared.sync(kind.map { liveState(for: $0) })
     }
@@ -262,6 +321,9 @@ final class IslandController {
                          start: start, end: start.addingTimeInterval(music.track.duration),
                          pausedValue: music.isPlaying ? nil : position,
                          total: music.track.duration)
+        case .presence:
+            return .init(kind: .presence, title: "GESALT S", subtitle: "Touche l'île pour parler",
+                         start: presenceSince, end: nil, pausedValue: nil, total: 0)
         }
     }
 }

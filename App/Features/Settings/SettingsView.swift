@@ -3,8 +3,9 @@ import SwiftUI
 /// Réglages de base (le module Paramètres complet viendra dans une étape suivante).
 struct SettingsView: View {
     @AppStorage(SettingsKey.appearance) private var appearance: AppearanceMode = .system
-    @AppStorage(SettingsKey.accent) private var accent: AccentChoice = .blue
+    @AppStorage(SettingsKey.accent) private var accent: AccentChoice = .gesalt
     @AppStorage(SettingsKey.haptics) private var haptics = true
+    @AppStorage(SettingsKey.voiceReplies) private var voiceReplies = true
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -47,18 +48,20 @@ struct SettingsView: View {
 
                 Section("Retours") {
                     Toggle("Retour haptique", isOn: $haptics)
+                    Toggle("Réponses vocales de GESALT S", isOn: $voiceReplies)
                 }
 
                 Section {
                     Button("Réinitialiser les réglages", role: .destructive) {
                         appearance = .system
-                        accent = .blue
+                        accent = .gesalt
                         haptics = true
+                        voiceReplies = true
                     }
                 }
 
                 Section("À propos") {
-                    LabeledContent("Version", value: "0.1 · socle + Dynamic Island")
+                    LabeledContent("Version", value: "0.2 · GESALT S")
                 }
             }
             .navigationTitle("Réglages")

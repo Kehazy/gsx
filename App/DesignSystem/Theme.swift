@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Jetons de design GESALT X : rayons, espacements, ressorts.
+/// Jetons de design GESALT S : rayons, espacements, ressorts.
 enum GX {
     enum Radius {
         static let card: CGFloat = 26

@@ -28,6 +28,12 @@ struct IslandContentView: View {
             StopwatchExpanded()
         case (.activity(.stopwatch), _):
             StopwatchCompact()
+        case (.activity(.presence), .expanded):
+            PresenceExpanded()
+        case (.activity(.presence), _):
+            PresenceCompact()
+        case (.assistant, _):
+            AssistantIsland()
         }
     }
 }
@@ -514,5 +520,106 @@ private struct StopwatchExpanded: View {
         .foregroundStyle(.white)
         .padding(.horizontal, 20)
         .padding(.vertical, 16)
+    }
+}
+
+// MARK: - GESALT S : île permanente
+
+private struct PresenceCompact: View {
+    var body: some View {
+        CompactLayout {
+            GesaltOrb(size: 22)
+        } trailing: {
+            Text("S")
+                .font(.system(size: 18, weight: .heavy, design: .rounded))
+                .foregroundStyle(GXBrand.gradient)
+        }
+    }
+}
+
+private struct PresenceExpanded: View {
+    @Environment(IslandController.self) private var island
+
+    var body: some View {
+        VStack(spacing: 14) {
+            HStack(alignment: .center) {
+                GesaltOrb(size: 48)
+                Spacer()
+                VStack(alignment: .trailing, spacing: 1) {
+                    Text("GESALT S")
+                        .font(.system(size: 22, weight: .bold, design: .rounded))
+                        .foregroundStyle(GXBrand.gradient)
+                    Text("Maintiens l'île pour parler")
+                        .font(.islandCaption)
+                        .foregroundStyle(.white.opacity(0.55))
+                }
+            }
+            HStack(spacing: 10) {
+                IslandCapsuleButton(title: "Masquer", symbol: "eye.slash", tint: Color(white: 0.75)) {
+                    island.setPresence(false)
+                }
+                IslandCapsuleButton(title: "Parler", symbol: "mic.fill", tint: GXBrand.cyan) {
+                    island.startAssistant()
+                }
+            }
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal, 20)
+        .padding(.vertical, 16)
+    }
+}
+
+// MARK: - GESALT S : assistant vocal
+
+private struct AssistantIsland: View {
+    @Environment(IslandController.self) private var island
+
+    var body: some View {
+        let assistant = island.assistant
+        HStack(spacing: 14) {
+            GesaltOrb(size: 50, level: assistant.level)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(status(assistant.phase))
+                    .font(.system(size: 12, weight: .bold, design: .rounded))
+                    .foregroundStyle(GXBrand.gradient)
+                Text(message(assistant))
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(.white.opacity(assistant.phase == .listening && assistant.transcript.isEmpty ? 0.55 : 1))
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+                    .contentTransition(.opacity)
+            }
+            Spacer(minLength: 4)
+            if assistant.phase == .listening {
+                IslandButton(symbol: "stop.fill", tint: GXBrand.violet, filled: false, size: 38, label: "Terminer") {
+                    assistant.finishListening()
+                }
+                .transition(.scale.combined(with: .opacity))
+            }
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal, 18)
+        .padding(.top, 10)
+        .animation(GX.Motion.snappy, value: assistant.phase)
+        .animation(.easeOut(duration: 0.15), value: assistant.transcript)
+    }
+
+    private func status(_ phase: GesaltAssistant.Phase) -> String {
+        switch phase {
+        case .listening: return "GESALT S · J'ÉCOUTE"
+        case .thinking: return "GESALT S · JE RÉFLÉCHIS"
+        case .speaking, .idle: return "GESALT S"
+        }
+    }
+
+    private func message(_ assistant: GesaltAssistant) -> String {
+        switch assistant.phase {
+        case .listening:
+            return assistant.transcript.isEmpty ? "Je t'écoute…" : assistant.transcript
+        case .thinking:
+            return assistant.transcript
+        case .speaking, .idle:
+            return assistant.reply
+        }
     }
 }

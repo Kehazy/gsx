@@ -3,7 +3,7 @@ import SwiftUI
 struct RootView: View {
     @Environment(IslandController.self) private var island
     @Environment(\.scenePhase) private var scenePhase
-    @AppStorage(SettingsKey.accent) private var accent: AccentChoice = .blue
+    @AppStorage(SettingsKey.accent) private var accent: AccentChoice = .gesalt
 
     var body: some View {
         let isExpanded = island.presentation == .expanded
@@ -29,6 +29,16 @@ struct RootView: View {
         }
         .task {
             await LiveActivityService.shared.cleanUpStaleActivities()
+            // Relance l'île permanente si elle était activée.
+            island.resyncLiveActivity()
+        }
+        .onOpenURL { url in
+            // gesalts://assistant : toucher l'île permanente ouvre l'assistant.
+            guard url.scheme == "gesalts", url.host == "assistant" else { return }
+            Task {
+                try? await Task.sleep(nanoseconds: 400_000_000)
+                island.startAssistant()
+            }
         }
     }
 }

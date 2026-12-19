@@ -3,13 +3,14 @@ import SwiftUI
 import WidgetKit
 
 /// Live Activity système : c'est ELLE qui apparaît dans la vraie Dynamic Island
-/// et sur l'écran verrouillé quand GESALT X passe en arrière-plan.
+/// et sur l'écran verrouillé quand GESALT S passe en arrière-plan.
 struct GesaltLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: GesaltActivityAttributes.self) { context in
             LockScreenActivityView(state: context.state)
                 .activityBackgroundTint(Color.black.opacity(0.72))
                 .activitySystemActionForegroundColor(.white)
+                .widgetURL(assistantURL(for: context.state))
         } dynamicIsland: { context in
             let state = context.state
             let tint = state.kind.tint
@@ -19,7 +20,13 @@ struct GesaltLiveActivity: Widget {
                         .padding(.leading, 4)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    if state.kind != .music {
+                    if state.kind == .presence {
+                        Label("Parler", systemImage: "mic.fill")
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(GXBrand.cyan)
+                            .padding(.trailing, 4)
+                            .padding(.top, 10)
+                    } else if state.kind != .music {
                         ActivityTimeText(state: state)
                             .font(.system(size: 30, weight: .semibold, design: .rounded))
                             .monospacedDigit()
@@ -46,11 +53,13 @@ struct GesaltLiveActivity: Widget {
                         .padding(.top, 6)
                 }
             } compactLeading: {
-                Image(systemName: state.kind.symbol)
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(tint)
+                KindGlyph(kind: state.kind, size: 20)
             } compactTrailing: {
-                if state.kind == .music {
+                if state.kind == .presence {
+                    Text("S")
+                        .font(.system(size: 17, weight: .heavy, design: .rounded))
+                        .foregroundStyle(GXBrand.gradient)
+                } else if state.kind == .music {
                     Image(systemName: state.isPaused ? "pause.fill" : "waveform")
                         .foregroundStyle(tint)
                 } else {
@@ -62,22 +71,50 @@ struct GesaltLiveActivity: Widget {
                         .frame(width: 48)
                 }
             } minimal: {
-                Image(systemName: state.kind.symbol)
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(tint)
+                KindGlyph(kind: state.kind, size: 18)
             }
             .keylineTint(tint)
+            .widgetURL(assistantURL(for: state))
         }
     }
 }
 
+/// Toucher l'île permanente ouvre GESALT S en mode écoute.
+private func assistantURL(for state: GesaltActivityAttributes.ContentState) -> URL? {
+    state.kind == .presence ? URL(string: "gesalts://assistant") : nil
+}
+
 // MARK: - Vues
+
+/// Orbe GESALT S pour l'île permanente, symbole sinon.
+private struct KindGlyph: View {
+    let kind: GXActivityKind
+    var size: CGFloat
+
+    var body: some View {
+        if kind == .presence {
+            StaticGesaltOrb(size: size)
+        } else {
+            Image(systemName: kind.symbol)
+                .font(.system(size: size * 0.7, weight: .semibold))
+                .foregroundStyle(kind.tint)
+        }
+    }
+}
 
 private struct ActivityIcon: View {
     let kind: GXActivityKind
     var size: CGFloat
 
     var body: some View {
+        if kind == .presence {
+            StaticGesaltOrb(size: size)
+        } else {
+            symbolIcon
+        }
+    }
+
+    private var symbolIcon: some View {
         Image(systemName: kind.symbol)
             .font(.system(size: size * 0.42, weight: .semibold))
             .foregroundStyle(kind.tint)
@@ -99,6 +136,8 @@ private struct ActivityTimeText: View {
                 Text(timerInterval: state.safeRange, countsDown: true)
             case .stopwatch, .music:
                 Text(state.start, style: .timer)
+            case .presence:
+                Text("Actif")
             }
         }
     }
@@ -109,7 +148,7 @@ private struct ActivityProgress: View {
 
     var body: some View {
         switch state.kind {
-        case .stopwatch:
+        case .stopwatch, .presence:
             EmptyView()
         case .timer, .music:
             if let frozen = state.pausedValue, state.total > 0 {
@@ -145,7 +184,7 @@ private struct LockScreenActivityView: View {
                         .lineLimit(1)
                 }
                 Spacer()
-                if state.kind != .music {
+                if state.kind == .timer || state.kind == .stopwatch {
                     ActivityTimeText(state: state)
                         .font(.system(size: 34, weight: .semibold, design: .rounded))
                         .monospacedDigit()
@@ -154,7 +193,7 @@ private struct LockScreenActivityView: View {
                         .frame(maxWidth: 150, alignment: .trailing)
                 }
             }
-            if state.kind != .stopwatch {
+            if state.kind == .timer || state.kind == .music {
                 ActivityProgress(state: state)
             }
         }

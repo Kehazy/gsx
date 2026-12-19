@@ -9,11 +9,14 @@ enum GXActivityKind: String, Codable, Hashable {
     case timer
     case stopwatch
     case music
+    /// Île permanente GESALT S.
+    case presence
 
     var tint: Color {
         switch self {
         case .timer, .stopwatch: return .orange
         case .music: return Color(red: 1.0, green: 0.33, blue: 0.47)
+        case .presence: return GXBrand.violet
         }
     }
 
@@ -22,6 +25,7 @@ enum GXActivityKind: String, Codable, Hashable {
         case .timer: return "timer"
         case .stopwatch: return "stopwatch.fill"
         case .music: return "music.note"
+        case .presence: return "sparkle"
         }
     }
 }

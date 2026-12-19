@@ -23,7 +23,7 @@ final class NotificationService {
         guard seconds >= 1 else { return }
         let content = UNMutableNotificationContent()
         content.title = "Minuteur terminé"
-        content.body = "Ton minuteur GESALT X est arrivé à zéro."
+        content.body = "Ton minuteur GESALT S est arrivé à zéro."
         content.sound = .default
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: seconds, repeats: false)
         let request = UNNotificationRequest(identifier: timerIdentifier, content: content, trigger: trigger)

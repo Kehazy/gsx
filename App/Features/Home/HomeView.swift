@@ -8,6 +8,7 @@ struct HomeView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: GX.Spacing.stack) {
                 HomeHeader(showSettings: $showSettings)
+                GesaltCard()
                 IslandStatusCard()
                 TimerCard()
                 StopwatchCard()
@@ -40,7 +41,7 @@ private struct HomeHeader: View {
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(.secondary)
                 }
-                Text("GESALT X")
+                Text("GESALT S")
                     .font(.system(size: 34, weight: .bold))
             }
             Spacer()
@@ -58,6 +59,58 @@ private struct HomeHeader: View {
             .accessibilityLabel("Réglages")
         }
         .padding(.bottom, 4)
+    }
+}
+
+// MARK: - GESALT S
+
+private struct GesaltCard: View {
+    @Environment(IslandController.self) private var island
+
+    var body: some View {
+        @Bindable var island = island
+        let assistant = island.assistant
+        GXCard(title: "GESALT S", symbol: "sparkle", tint: GXBrand.violet) {
+            VStack(alignment: .leading, spacing: 16) {
+                HStack(spacing: 16) {
+                    GesaltOrb(size: 62, level: assistant.level)
+                        .padding(4)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(assistant.phase == .idle ? "Prêt" : "En conversation")
+                            .font(.headline)
+                        Text("Maintiens l'île appuyée ou touche Parler.")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+
+                Button {
+                    island.startAssistant()
+                } label: {
+                    Label(assistant.phase == .idle ? "Parler à GESALT S" : "J'écoute…", systemImage: "mic.fill")
+                }
+                .buttonStyle(GXBrandButtonStyle())
+                .disabled(assistant.phase != .idle)
+
+                Toggle(isOn: $island.presenceToggle) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Île permanente")
+                            .font(.subheadline.weight(.semibold))
+                        Text("GESALT S reste dans la vraie Dynamic Island, même hors de l'app. iOS l'arrête après environ 8 h : rouvre l'app pour la relancer.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .tint(GXBrand.violet)
+
+                Text("GESALT S comprend des commandes locales : minuteur, chrono, musique de démo, heure, date, batterie, île permanente. Ce n'est pas une IA en ligne.")
+                    .font(.caption)
+                    .foregroundStyle(.tertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
     }
 }
 
@@ -81,12 +134,12 @@ private struct IslandStatusCard: View {
                         .frame(width: 8, height: 8)
                     Text(liveActivitiesEnabled
                          ? "Live Activities autorisées : la vraie île prend le relais en arrière-plan."
-                         : "Live Activities désactivées dans Réglages > GESALT X.")
+                         : "Live Activities désactivées dans Réglages > GESALT S.")
                         .font(.footnote.weight(.medium))
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
-                Text("L'île affichée dans l'app est une reproduction. Le système garde le contrôle de la vraie Dynamic Island, que GESALT X alimente via ActivityKit.")
+                Text("L'île affichée dans l'app est une reproduction. Le système garde le contrôle de la vraie Dynamic Island, que GESALT S alimente via ActivityKit.")
                     .font(.caption)
                     .foregroundStyle(.tertiary)
                     .fixedSize(horizontal: false, vertical: true)

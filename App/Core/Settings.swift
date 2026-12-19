@@ -5,6 +5,8 @@ enum SettingsKey {
     static let appearance = "gx.appearance"
     static let accent = "gx.accent"
     static let haptics = "gx.haptics"
+    static let voiceReplies = "gx.voiceReplies"
+    static let presence = "gx.presence"
 }
 
 enum AppearanceMode: String, CaseIterable, Identifiable {
@@ -30,12 +32,13 @@ enum AppearanceMode: String, CaseIterable, Identifiable {
 }
 
 enum AccentChoice: String, CaseIterable, Identifiable {
-    case blue, indigo, purple, pink, orange, green, graphite
+    case gesalt, blue, indigo, purple, pink, orange, green, graphite
 
     var id: String { rawValue }
 
     var color: Color {
         switch self {
+        case .gesalt: return GXBrand.violet
         case .blue: return .blue
         case .indigo: return .indigo
         case .purple: return .purple
@@ -48,6 +51,7 @@ enum AccentChoice: String, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
+        case .gesalt: return "Gesalt"
         case .blue: return "Bleu"
         case .indigo: return "Indigo"
         case .purple: return "Violet"
